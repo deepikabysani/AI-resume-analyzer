@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Resume Reviewer — IBM Granite</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <!-- ===== HEADER ===== -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-icon">📄</span>
+        <div>
+          <span class="brand-name">AI Resume Reviewer</span>
+          <span class="brand-sub">Powered by IBM Granite 3.3</span>
+        </div>
+      </div>
+      <nav class="header-nav">
+        <a href="#upload-section">Analyse</a>
+        <a href="#how-it-works">How it works</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===== HERO ===== -->
+  <section class="hero">
+    <div class="container hero-inner">
+      <h1>Get your resume reviewed<br><span class="accent">by AI in seconds</span></h1>
+      <p class="hero-sub">Upload or paste your resume. IBM watsonx.ai Granite LLM scores it, identifies gaps, and gives you actionable improvements.</p>
+      <div class="hero-badges">
+        <span class="badge">ATS Score</span>
+        <span class="badge">Keyword Gaps</span>
+        <span class="badge">Strength Analysis</span>
+        <span class="badge">Action Items</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== MAIN ===== -->
+  <main class="container main-grid" id="upload-section">
+
+    <!-- LEFT: Input panel -->
+    <section class="card input-panel">
+      <h2 class="section-title">Upload Your Resume</h2>
+
+      <!-- Tab switcher -->
+      <div class="tab-bar">
+        <button class="tab-btn active" id="tab-file" onclick="switchTab('file')">📁 Upload File</button>
+        <button class="tab-btn" id="tab-text" onclick="switchTab('text')">✏️ Paste Text</button>
+      </div>
+
+      <form id="resume-form" enctype="multipart/form-data">
+
+        <!-- File upload tab -->
+        <div id="panel-file" class="tab-panel active">
+          <div class="drop-zone" id="drop-zone">
+            <div class="drop-icon">⬆️</div>
+            <p class="drop-label">Drag &amp; drop your resume here</p>
+            <p class="drop-hint">PDF, DOCX, or TXT — max 5 MB</p>
+            <input type="file" id="resume_file" name="resume_file" accept=".pdf,.docx,.txt" class="file-input" />
+            <label for="resume_file" class="btn btn-outline">Browse File</label>
+          </div>
+          <div id="file-name-display" class="file-name-display hidden"></div>
+        </div>
+
+        <!-- Text paste tab -->
+        <div id="panel-text" class="tab-panel">
+          <textarea
+            id="resume_text"
+            name="resume_text"
+            rows="14"
+            class="textarea"
+            placeholder="Paste your resume content here…"></textarea>
+        </div>
+
+        <!-- Job role -->
+        <div class="form-group">
+          <label for="job_role" class="form-label">Target Job Role <span class="optional">(optional)</span></label>
+          <input type="text" id="job_role" name="job_role" class="form-input"
+            placeholder="e.g. Senior Data Scientist, Frontend Developer…" />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" id="analyse-btn">
+          <span id="btn-text">🔍 Analyse Resume</span>
+          <span id="btn-spinner" class="spinner hidden"></span>
+        </button>
+
+        <div id="error-box" class="error-box hidden"></div>
+      </form>
+    </section>
+
+    <!-- RIGHT: Results panel -->
+    <section class="card results-panel" id="results-panel">
+      <div id="results-placeholder" class="placeholder">
+        <div class="placeholder-icon">🤖</div>
+        <p>Your AI feedback will appear here after analysis.</p>
+      </div>
+
+      <div id="results-content" class="hidden">
+
+        <!-- Score row -->
+        <div class="score-row">
+          <div class="score-card" id="overall-card">
+            <div class="score-value" id="overall-score">—</div>
+            <div class="score-label">Overall Score</div>
+            <div class="score-bar-wrap"><div class="score-bar" id="overall-bar"></div></div>
+          </div>
+          <div class="score-card" id="ats-card">
+            <div class="score-value" id="ats-score">—</div>
+            <div class="score-label">ATS Score</div>
+            <div class="score-bar-wrap"><div class="score-bar" id="ats-bar"></div></div>
+          </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="result-section">
+          <h3 class="result-heading">📋 Executive Summary</h3>
+          <p id="summary-text" class="summary-text"></p>
+        </div>
+
+        <!-- Strengths -->
+        <div class="result-section">
+          <h3 class="result-heading">✅ Strengths</h3>
+          <ul id="strengths-list" class="chip-list"></ul>
+        </div>
+
+        <!-- Improvements -->
+        <div class="result-section">
+          <h3 class="result-heading">🛠️ Areas for Improvement</h3>
+          <div id="improvements-list"></div>
+        </div>
+
+        <!-- Missing Sections -->
+        <div class="result-section" id="missing-section-wrap">
+          <h3 class="result-heading">📌 Missing Sections</h3>
+          <ul id="missing-list" class="chip-list chip-warn"></ul>
+        </div>
+
+        <!-- Keyword Gaps -->
+        <div class="result-section" id="keyword-section-wrap">
+          <h3 class="result-heading">🔑 Keyword Gaps</h3>
+          <ul id="keyword-list" class="chip-list chip-info"></ul>
+        </div>
+
+        <!-- Action Items -->
+        <div class="result-section">
+          <h3 class="result-heading">⚡ Quick Wins</h3>
+          <ol id="action-list" class="action-list"></ol>
+        </div>
+
+      </div><!-- /results-content -->
+    </section>
+
+  </main>
+
+  <!-- ===== HOW IT WORKS ===== -->
+  <section class="how-section" id="how-it-works">
+    <div class="container">
+      <h2 class="section-center-title">How it works</h2>
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num">1</div>
+          <h4>Upload Resume</h4>
+          <p>Upload a PDF, DOCX, or TXT file, or simply paste your resume text.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">2</div>
+          <h4>AI Analysis</h4>
+          <p>IBM Granite 3.3 LLM deeply analyses your content, structure, and relevance.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">3</div>
+          <h4>Get Feedback</h4>
+          <p>Receive an overall score, ATS rating, strengths, gaps, and actionable suggestions.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">4</div>
+          <h4>Improve &amp; Resubmit</h4>
+          <p>Apply the recommendations and re-analyse until your resume shines.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="site-footer">
+    <div class="container">
+      <p>AI Resume Reviewer &nbsp;|&nbsp; Powered by <strong>IBM watsonx.ai</strong> Granite 3.3-8b-instruct</p>
+      <p class="footer-note">Uploaded files are deleted immediately after analysis. No data is stored.</p>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
